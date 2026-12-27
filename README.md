@@ -2,7 +2,7 @@
 
 A real-time cricket match centre: live scoreboard over WebSockets, over-by-over predictions with a leaderboard, moderated fan chat and "Ask the match". The demo match `demo` runs for ever.
 
-**Live link:** _add after deploying_
+**Live link:** https://krikbuzz-live-tyz6.onrender.com/
 
 ## Test logins
 | Role | Email | Password |

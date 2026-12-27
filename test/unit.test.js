@@ -79,6 +79,8 @@ test('ask answers from stored data and refuses the rest', async () => {
   assert.strictEqual((await ask.answer(game, 'Who is the top scorer?')).answer, 'Top scorer: R. Anand with 10 runs off 3 balls.');
   assert.match((await ask.answer(game, 'what is the score')).answer, /10\/1 in 0\.3 overs/);
   assert.match((await ask.answer(game, 'how many runs has Anand scored?')).answer, /10 runs/);
+  assert.match((await ask.answer(game, 'who had the top score')).answer, /^Top scorer: R. Anand/);
+  assert.match((await ask.answer(game, 'Who has scored the least runs?')).answer, /^Fewest runs so far: /);
   for (const q of ['Who will win?', 'What is the weather like?', 'Who was top scorer in IPL 2023?', 'What is his strike rate?']) {
     assert.strictEqual((await ask.answer(game, q)).answer, ask.REFUSAL, q);
   }

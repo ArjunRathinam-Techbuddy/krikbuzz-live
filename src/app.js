@@ -37,7 +37,7 @@ const card = (i) => ({
 });
 
 const chatLimit = slidingWindow(5, 10000);
-const askLimit = slidingWindow(10, 60000);
+const askLimit = slidingWindow(30, 60000);
 const loginLimit = slidingWindow(30, 60000);
 
 const handle = (fn) => (req, res, next) => fn(req, res).catch(next);

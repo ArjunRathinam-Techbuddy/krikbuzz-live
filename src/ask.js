@@ -18,6 +18,14 @@ const INTENTS = {
     return `Top scorer: ${all.filter(([, b]) => b.runs === best)
       .map(([n, b]) => `${n} with ${plural(b.runs, 'run')} off ${plural(b.balls, 'ball')}`).join(' and ')}.`;
   },
+  lowest_scorer: ({ innings }) => {
+    // Only batters who have faced a ball count.
+    const all = innings.flatMap((i) => Object.entries(i.batters)).filter(([, b]) => b.balls > 0);
+    if (!all.length) return 'No batter has faced a ball yet.';
+    const least = Math.min(...all.map(([, b]) => b.runs));
+    return `Fewest runs so far: ${all.filter(([, b]) => b.runs === least)
+      .map(([n, b]) => `${n} with ${plural(b.runs, 'run')} off ${plural(b.balls, 'ball')}`).join(', ')}.`;
+  },
   best_bowler: ({ innings }) => {
     const all = Object.assign({}, ...innings.map((i) => i.bowlers));
     const [name, b] = top(all, (a, c) => c.wickets - a.wickets || a.runs - c.runs);
@@ -75,7 +83,8 @@ function findInnings(question, game) {
 function matchIntent(question, player) {
   const q = question.toLowerCase();
   const rules = [
-    [/top.?scorer|most runs|highest scorer|highest score\b|scored the most/, 'top_scorer'],
+    [/(least|fewest|lowest|minimum).*(run|scor)|lowest scorer/, 'lowest_scorer'],
+    [/top.?score|most runs|highest scorer|highest score\b|scored the most/, 'top_scorer'],
     [/best bowler|most wickets|top wicket|best figures/, 'best_bowler'],
     [/last wicket|who (got|was) (just )?out/, 'last_wicket'],
     [/last over|previous over/, 'last_over'],
