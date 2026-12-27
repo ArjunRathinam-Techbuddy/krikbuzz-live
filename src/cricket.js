@@ -128,14 +128,14 @@ function scoreboard(game, thisOver) {
   const names = batterNames(inn);
   const target = inn.number === 2 ? game.innings[0].runs + 1 : null;
   const ballsLeft = MAX_OVERS * 6 - inn.legalBalls;
-  const card = (i) => names[i] && { name: names[i], ...(inn.batters[names[i]] || { runs: 0, balls: 0 }) };
+  const card = (i) => names[i] && !inn.batters[names[i]]?.out && { name: names[i], ...(inn.batters[names[i]] || { runs: 0, balls: 0 }) };
   return {
     gameNo: game.gameNo, innings: inn.number, battingTeam: inn.team, bowlingTeam: inn.bowlingTeam,
     runs: inn.runs, wickets: inn.wickets, overs: oversText(inn.legalBalls), runRate: runRate(inn.runs, inn.legalBalls),
     target,
     requiredRate: target && ballsLeft && !game.result
       ? Number((((target - inn.runs) * 6) / ballsLeft).toFixed(2)) : null,
-    striker: card(inn.striker), nonStriker: card(inn.nonStriker),
+    striker: card(inn.striker) || null, nonStriker: card(inn.nonStriker) || null,
     thisOver: thisOver ?? inn.thisOver, firstInnings: inn.number === 2
       ? { team: game.innings[0].team, runs: game.innings[0].runs, wickets: game.innings[0].wickets } : null,
     result: game.result,

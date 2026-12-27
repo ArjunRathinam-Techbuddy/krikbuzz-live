@@ -8,7 +8,7 @@ const predictions = require('./predictions');
 const simulator = require('./simulator');
 const moderation = require('./moderation');
 const { slidingWindow } = require('./rateLimit');
-const { ballsSince, lastBall } = require('./balls');
+const { ballsSince, lastBall, parseSince } = require('./balls');
 const { openOver, oversText, TEAMS } = require('./cricket');
 const { HttpError } = require('./errors');
 
@@ -38,7 +38,7 @@ const card = (i) => ({
 
 const chatLimit = slidingWindow(5, 10000);
 const askLimit = slidingWindow(30, 60000);
-const loginLimit = slidingWindow(30, 60000);
+const loginLimit = slidingWindow(120, 60000);
 
 const handle = (fn) => (req, res, next) => fn(req, res).catch(next);
 const limitLogin = (req, _res, next) => (loginLimit(req.ip) ? next() : next(new HttpError(429, 'Too many attempts, wait a minute')));
@@ -72,8 +72,8 @@ app.get('/api/matches', handle(async (_req, res) => {
 }));
 
 app.get('/api/matches/:id/balls', withMatch, handle(async (req, res) => {
-  const since = Number(req.query.since ?? 0);
-  if (!Number.isInteger(since) || since < 0) throw new HttpError(400, 'since must be a non-negative integer');
+  const since = parseSince(req.query.since ?? 0);
+  if (since === null) throw new HttpError(400, 'since must be a non-negative integer');
   res.json({ balls: await ballsSince(req.match.id, since) });
 }));
 

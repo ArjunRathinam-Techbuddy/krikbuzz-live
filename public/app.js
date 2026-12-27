@@ -64,7 +64,7 @@ function renderScore(s) {
 function label(b) {
   if (b.wicket) return 'W';
   if (b.extraType === 'wide') return 'Wd';
-  if (b.extraType === 'noball') return 'Nb';
+  if (b.extraType === 'noball') return `Nb${b.runsBat || ''}`;
   return String(b.runsBat);
 }
 
@@ -93,7 +93,7 @@ function connect() {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${scheme}://${location.host}/ws?matchId=${MATCH}&since=${lastSeq}`);
   socket = ws;
-  ws.onopen = () => { retry = 0; status(true); loadChat(); loadCard(); };
+  ws.onopen = () => { retry = 0; status(true); loadChat(); loadCard(); refreshOpen(); loadBoard(); };
   ws.onmessage = (event) => {
     const m = JSON.parse(event.data);
     if (m.type === 'ball') addBall(m);
@@ -198,6 +198,10 @@ function renderBoard(rows) {
   $('boardState').textContent = 'No scored predictions yet. Be the first.';
 }
 
+async function loadBoard() {
+  try { renderBoard((await api(`${base}/leaderboard`)).leaderboard); } catch { /* kept until next update */ }
+}
+
 /* ---------- chat ---------- */
 const seen = new Set();
 function addMessage(m) {
@@ -278,7 +282,7 @@ if (Recognition) {
     };
     $('mic').textContent = '…';
     $('mic').disabled = true;
-    rec.start();
+    try { rec.start(); } catch { rec.onend(); }
   });
 }
 
@@ -290,6 +294,7 @@ function setSession(next) {
     if (next) localStorage.setItem('kb-session', JSON.stringify(next));
     else localStorage.removeItem('kb-session');
   } catch { /* storage blocked: session lasts until reload */ }
+  if (!next) { $('predictMsg').textContent = ''; $('chatMsg').textContent = ''; $('answers').replaceChildren(); }
   $('authBtn').textContent = next ? `Log out (${next.user.name})` : 'Log in';
   document.querySelectorAll('[data-bucket]').forEach((b) => { b.disabled = false; });
   loadMine();

@@ -20,7 +20,10 @@ if (config.redisUrl) {
 
 function publish(matchId, message) {
   const event = { matchId, message };
-  if (publisher) publisher.publish('krikbuzz', JSON.stringify(event)).catch((e) => console.error('redis:', e.message));
+  if (publisher) publisher.publish('krikbuzz', JSON.stringify(event)).catch((e) => {
+    console.error('redis:', e.message);
+    local.emit('event', event); // still reach the fans on this server
+  });
   else local.emit('event', event);
 }
 

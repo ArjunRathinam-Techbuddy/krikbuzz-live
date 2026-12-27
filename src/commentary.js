@@ -31,8 +31,14 @@ function isGrounded(line, d) {
   if (/\b(four|boundary)\b/.test(text) && d.runsBat !== 4) return false;
   if (!d.wicket && /\b(out|wicket|bowled|caught|lbw|departs|dismissed)\b/.test(text)) return false;
   if (/\b(century|fifty|hundred|hat-?trick|record|win|wins|won)\b/.test(text)) return false;
+  if (/\b(two|three|five|seven|eight|nine|ten)\b/.test(text)) return false;
+  if (/\bsingle\b/.test(text) && d.runsBat !== 1) return false;
+  if (/\bdot ball\b/.test(text) && (d.runsBat || d.extraType)) return false;
+  if (d.wicket && ['caught', 'bowled', 'lbw'].some((how) => how !== d.wicket && new RegExp(`\\b${how}\\b`).test(text))
+    && d.wicket !== 'bowled') return false;
   const allowed = [d.batter, d.bowler, d.nonStriker];
-  return !ALL_PLAYERS.some((p) => !allowed.includes(p) && line.includes(p.split(' ')[1]));
+  return !ALL_PLAYERS.some((p) => !allowed.includes(p)
+    && new RegExp(`\\b${p.split(' ')[1].toLowerCase()}\\b`).test(text));
 }
 
 const SYSTEM = `You write cricket commentary. For each ball in the JSON array, write one lively sentence under 20 words.
@@ -68,10 +74,9 @@ function schedule() {
   }
 }
 
-// Every ball gets a data-built line at once. If fans are watching and an AI
+// Every ball is stored with a data-built line. If fans are watching and an AI
 // provider is available, the AI line replaces it a few seconds later.
-async function onBall(matchId, seq, delivery) {
-  await save(matchId, seq, template(delivery), 'template');
+function onBall(matchId, seq, delivery) {
   if (llm.enabled() && hub.viewers(matchId) > 0) {
     queue.push({ matchId, seq, delivery });
     if (queue.length > 24) queue.splice(0, queue.length - 24);

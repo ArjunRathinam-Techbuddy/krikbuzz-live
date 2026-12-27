@@ -29,22 +29,23 @@ async function bowl(matchId) {
       data: { ...delivery, gameNo: game.gameNo, score, at: new Date().toISOString() },
     };
     await client.query(
-      'INSERT INTO balls (match_id, seq, game_no, innings, over_no, data, state) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-      [matchId, row.seq, row.game_no, delivery.innings, delivery.over, row.data, game]
+      `INSERT INTO balls (match_id, seq, game_no, innings, over_no, data, state, commentary, commentary_source)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'template')`,
+      [matchId, row.seq, row.game_no, delivery.innings, delivery.over, row.data, game, commentary.template(delivery)]
     );
     if (delivery.overComplete) await predictions.scoreOver(client, matchId, game.gameNo, delivery);
     if (row.seq % 500 === 0) {
-      await client.query('DELETE FROM balls WHERE match_id = $1 AND seq <= $2', [matchId, row.seq - config.retainBalls]);
+      await client.query('DELETE FROM balls WHERE match_id = $1 AND seq <= $2', [matchId, row.seq - Math.max(500, config.retainBalls)]);
     }
     return { row, game };
   });
 
   cache.set(matchId, { seq: row.seq, state: game });
   const d = row.data;
-  bus.publish(matchId, toMessage({ ...row, commentary: null, commentary_source: null }));
+  bus.publish(matchId, toMessage({ ...row, commentary: commentary.template(d), commentary_source: 'template' }));
   // Everything below runs after the broadcast and never delays the next ball.
   const report = (e) => console.error('after-ball:', e.message);
-  commentary.onBall(matchId, row.seq, d).catch(report);
+  commentary.onBall(matchId, row.seq, d);
   if (d.overComplete) predictions.announce(matchId).catch(report);
   if (d.inningsComplete) summary.create(matchId, game, d.innings).catch(report);
   return row.seq;

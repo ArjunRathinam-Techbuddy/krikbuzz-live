@@ -9,8 +9,9 @@ const tokenFor = (u) => jwt.sign({ sub: String(u.id) }, config.jwtSecret, { expi
 const session = (u) => ({ token: tokenFor(u), user: publicUser(u) });
 
 async function signup({ email, password, name } = {}) {
-  email = String(email || '').trim().toLowerCase();
-  name = String(name || '').trim();
+  if (typeof email !== 'string' || typeof name !== 'string') throw new HttpError(400, 'Email and name must be text');
+  email = email.trim().toLowerCase();
+  name = name.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) throw new HttpError(400, 'Enter a valid email');
   if (typeof password !== 'string' || password.length < 6 || password.length > 72) {
     throw new HttpError(400, 'Password must be 6 to 72 characters');
@@ -43,7 +44,9 @@ const requireAuth = (role) => async (req, _res, next) => {
     let payload;
     try { payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }); }
     catch { throw new HttpError(401, 'Your session is invalid or expired'); }
-    const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [Number(payload.sub)]);
+    const id = Number(payload.sub);
+    if (!Number.isInteger(id)) throw new HttpError(401, 'Your session is invalid or expired');
+    const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [id]);
     if (!rows[0]) throw new HttpError(401, 'Account not found');
     if (role && rows[0].role !== role) throw new HttpError(403, 'Admins only');
     req.user = publicUser(rows[0]);

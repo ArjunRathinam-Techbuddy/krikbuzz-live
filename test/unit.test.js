@@ -85,3 +85,23 @@ test('ask answers from stored data and refuses the rest', async () => {
     assert.strictEqual((await ask.answer(game, q)).answer, ask.REFUSAL, q);
   }
 });
+
+test('word filter catches common disguises without blocking normal words', () => {
+  for (const t of ['@$$h013', 'fuuck', 'you idiots', 'k y s', 'f\u200buck', 'kiiiill yourself']) assert.ok(localCheck(t), t);
+  for (const t of ['good shot!', 'Sunni from Chennai here', '100 off 45', 'class batting', 'see you all']) assert.ok(!localCheck(t), t);
+});
+
+test('ask respects team names, comparisons and over numbers', async () => {
+  const { game } = play([{ runsBat: 4 }, ...dots(5), ...Array(10).fill({ wicket: 'bowled' }), { runsBat: 6 }]);
+  const text = async (q) => (await ask.answer(game, q)).answer;
+  assert.match(await text('How many runs have Chennai scored?'), /^Chennai Chargers 4\/10/);
+  assert.match(await text('Top scorer for Mumbai?'), /H\. Desai with 6 runs/);
+  assert.match(await text('Who scored more runs, Anand or Desai?'), /R\. Anand.*H\. Desai/);
+  assert.match(await text('How many runs in over 1?'), /over 1/);
+  assert.match(await text('Will you tell me the score?'), /Mumbai Mariners 6\/0/);
+});
+
+test('commentary rejects wrong run counts and lowercase player names', () => {
+  const d = { batter: 'R. Anand', bowler: 'B. Patil', nonStriker: 'K. Selvam', runsBat: 1, wicket: null };
+  for (const line of ['Anand runs three!', 'A dot ball from Patil.', 'khan watches Anand run.']) assert.ok(!isGrounded(line, d), line);
+});

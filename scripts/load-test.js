@@ -37,5 +37,5 @@ setTimeout(() => {
     maxSpreadBetweenClientsMs: spread,
     p95AgeMs_needsSyncedClocks: ages[Math.floor(ages.length * 0.95)],
   });
-  process.exit(failures || missed || !ordered || !complete.length ? 1 : 0);
+  process.exit(failures || missed || spread > 1000 || !ordered || !complete.length ? 1 : 0);
 }, seconds * 1000);

@@ -102,6 +102,18 @@ test('scorecard totals match the last ball', async () => {
   assert.strictEqual(inn.batting.reduce((n, b) => n + b.runs, 0) + inn.extras, inn.runs);
 });
 
+test('a very long replay arrives complete, and bad since values are rejected', async () => {
+  await db.query(`INSERT INTO balls (match_id, seq, game_no, innings, over_no, data, state)
+    SELECT match_id, g, game_no, innings, over_no, data || jsonb_build_object('pad', repeat('x', 800)), state
+    FROM (SELECT * FROM balls ORDER BY seq DESC LIMIT 1) b, generate_series(b.seq + 1, b.seq + 3000) g`);
+  const last = (await call('GET', '/api/matches')).body.matches[0].lastSeq;
+  const got = await collect(0, last);
+  assert.ok(got.every((b, i) => b.seq === i + 1));
+  for (const bad of ['999999999999', '%20', '-1', 'abc']) {
+    assert.strictEqual((await call('GET', `/api/matches/demo/balls?since=${bad}`)).status, 400, bad);
+  }
+});
+
 test('predictions: one per over, locked once it starts, then scored', async () => {
   const { innings, over } = await openOver();
   const send = (bucket, o = over) => call('POST', '/api/matches/demo/predictions', { innings, over: o, bucket }, fan);

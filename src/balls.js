@@ -10,6 +10,13 @@ const toMessage = (row) => ({
   commentarySource: row.commentary_source,
 });
 
+// A sequence number must be digits only and fit a Postgres INTEGER.
+function parseSince(value) {
+  if (!/^\d{1,10}$/.test(String(value))) return null;
+  const n = Number(value);
+  return n <= 2147483647 ? n : null;
+}
+
 async function ballsSince(matchId, since, limit = null) {
   const { rows } = await db.query(
     `SELECT match_id, seq, data, commentary, commentary_source FROM balls
@@ -29,4 +36,4 @@ async function lastBall(matchId, client = db, withState = false) {
   return rows[0] || null;
 }
 
-module.exports = { ballsSince, lastBall, toMessage };
+module.exports = { ballsSince, lastBall, toMessage, parseSince };
