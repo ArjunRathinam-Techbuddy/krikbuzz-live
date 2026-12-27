@@ -9,7 +9,7 @@ const simulator = require('./simulator');
 const moderation = require('./moderation');
 const { slidingWindow } = require('./rateLimit');
 const { ballsSince, lastBall } = require('./balls');
-const { openOver } = require('./cricket');
+const { openOver, oversText } = require('./cricket');
 const { HttpError } = require('./errors');
 
 const app = express();
@@ -24,6 +24,12 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '10kb' }));
+
+const card = (i) => ({
+  team: i.team, runs: i.runs, wickets: i.wickets, overs: oversText(i.legalBalls), extras: i.extras,
+  batting: Object.entries(i.batters).map(([name, b]) => ({ name, ...b })),
+  bowling: Object.entries(i.bowlers).map(([name, b]) => ({ name, overs: oversText(b.balls), runs: b.runs, wickets: b.wickets })),
+});
 
 const chatLimit = slidingWindow(5, 10000);
 const askLimit = slidingWindow(10, 60000);
@@ -64,6 +70,12 @@ app.get('/api/matches/:id/balls', withMatch, handle(async (req, res) => {
   const since = Number(req.query.since ?? 0);
   if (!Number.isInteger(since) || since < 0) throw new HttpError(400, 'since must be a non-negative integer');
   res.json({ balls: await ballsSince(req.match.id, since) });
+}));
+
+// Full batting and bowling figures for the current game.
+app.get('/api/matches/:id/scorecard', withMatch, handle(async (req, res) => {
+  const ball = await lastBall(req.match.id, db, true);
+  res.json({ result: ball?.state.result || null, score: ball?.data.score || null, innings: (ball?.state.innings || []).map(card) });
 }));
 
 app.get('/api/matches/:id/leaderboard', withMatch, handle(async (req, res) => {
@@ -109,7 +121,7 @@ app.post('/api/matches/:id/chat', auth.requireAuth(), withMatch, handle(async (r
 app.post('/api/matches/:id/ask', auth.requireAuth(), withMatch, handle(async (req, res) => {
   const question = textField(req.body?.question, 'question', 200);
   if (!askLimit(String(req.user.id))) throw new HttpError(429, 'Too many questions, wait a minute');
-  const ball = await lastBall(req.match.id);
+  const ball = await lastBall(req.match.id, db, true);
   res.json(await ask.answer(ball?.state, question));
 }));
 

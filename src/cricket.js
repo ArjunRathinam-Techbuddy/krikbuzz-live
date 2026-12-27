@@ -44,7 +44,7 @@ function randomOutcome(random = Math.random) {
   const r = random();
   if (r < 0.03) return { extraType: 'wide', runsBat: 0 };
   if (r < 0.045) return { extraType: 'noball', runsBat: random() < 0.3 ? 4 : 1 };
-  if (r < 0.095) return { wicket: random() < 0.55 ? 'caught' : random() < 0.6 ? 'bowled' : 'lbw', runsBat: 0 };
+  if (r < 0.085) return { wicket: random() < 0.55 ? 'caught' : random() < 0.6 ? 'bowled' : 'lbw', runsBat: 0 };
   const runs = [[0.36, 0], [0.72, 1], [0.8, 2], [0.81, 3], [0.93, 4], [1, 6]];
   const x = random();
   return { runsBat: runs.find(([limit]) => x <= limit)[1] };

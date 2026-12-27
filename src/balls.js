@@ -19,9 +19,11 @@ async function ballsSince(matchId, since, limit = null) {
   return rows.map(toMessage);
 }
 
-async function lastBall(matchId, client = db) {
+// The game state is large, so it is only read when a caller needs it.
+async function lastBall(matchId, client = db, withState = false) {
   const { rows } = await client.query(
-    'SELECT * FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT 1',
+    `SELECT match_id, seq, game_no, innings, over_no, data${withState ? ', state' : ''}
+     FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT 1`,
     [matchId]
   );
   return rows[0] || null;

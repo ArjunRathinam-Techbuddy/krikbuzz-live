@@ -96,6 +96,12 @@ test('a reconnecting socket gets missed balls first, then live ones', async () =
   assert.deepStrictEqual((await received).map((b) => b.seq), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
 });
 
+test('scorecard totals match the last ball', async () => {
+  const { body } = await call('GET', '/api/matches/demo/scorecard');
+  const inn = body.innings.at(-1);
+  assert.strictEqual(inn.batting.reduce((n, b) => n + b.runs, 0) + inn.extras, inn.runs);
+});
+
 test('predictions: one per over, locked once it starts, then scored', async () => {
   const { innings, over } = await openOver();
   const send = (bucket, o = over) => call('POST', '/api/matches/demo/predictions', { innings, over: o, bucket }, fan);

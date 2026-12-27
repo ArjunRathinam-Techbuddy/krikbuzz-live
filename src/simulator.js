@@ -11,10 +11,18 @@ const { applyBall, randomOutcome } = require('./cricket');
 
 let timer = null;
 let chain = Promise.resolve();
+const cache = new Map(); // matchId -> { seq, state }, saves re-reading the state
+
+async function previousBall(matchId, client) {
+  const latest = await lastBall(matchId, client);
+  if (!latest) return null;
+  const hit = cache.get(matchId);
+  return hit?.seq === latest.seq ? hit : lastBall(matchId, client, true);
+}
 
 async function bowl(matchId) {
   const { row, game } = await db.withMatchLock(matchId, async (client) => {
-    const previous = await lastBall(matchId, client);
+    const previous = await previousBall(matchId, client);
     const { game, delivery, score } = applyBall(previous?.state, randomOutcome());
     const row = {
       match_id: matchId, seq: (previous?.seq || 0) + 1, game_no: game.gameNo,
@@ -31,6 +39,7 @@ async function bowl(matchId) {
     return { row, game };
   });
 
+  cache.set(matchId, { seq: row.seq, state: game });
   const d = row.data;
   bus.publish(matchId, toMessage({ ...row, commentary: null, commentary_source: null }));
   // Everything below runs after the broadcast and never delays the next ball.

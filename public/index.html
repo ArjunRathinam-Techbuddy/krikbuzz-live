@@ -32,6 +32,7 @@
 
     <nav role="tablist" aria-label="Match sections">
       <button role="tab" id="tab-feed" aria-controls="feed" aria-selected="true">Live</button>
+      <button role="tab" id="tab-card" aria-controls="card" aria-selected="false" tabindex="-1">Card</button>
       <button role="tab" id="tab-predict" aria-controls="predict" aria-selected="false" tabindex="-1">Predict</button>
       <button role="tab" id="tab-chat" aria-controls="chat" aria-selected="false" tabindex="-1">Chat</button>
       <button role="tab" id="tab-ask" aria-controls="ask" aria-selected="false" tabindex="-1">Ask</button>
@@ -41,6 +42,11 @@
       <div id="summary" class="card" hidden></div>
       <p id="feedState" class="state">Loading balls…</p>
       <ol id="balls" class="list"></ol>
+    </section>
+
+    <section role="tabpanel" id="card" aria-labelledby="tab-card" hidden>
+      <p id="cardState" class="state">Loading scorecard…</p>
+      <div id="scorecard"></div>
     </section>
 
     <section role="tabpanel" id="predict" aria-labelledby="tab-predict" hidden>

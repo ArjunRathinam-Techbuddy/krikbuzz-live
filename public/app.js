@@ -85,6 +85,7 @@ function addBall(b) {
   $('feedState').hidden = true;
   renderScore(b.score);
   if (b.wicket || b.runsBat >= 4) $('announce').textContent = `${b.wicket ? 'Wicket' : b.runsBat === 6 ? 'Six' : 'Four'}. ${b.score.runs} for ${b.score.wickets}.`;
+  if (b.wicket || b.overComplete || b.inningsComplete) loadCard();
   if (b.overComplete || b.inningsComplete) refreshOpen();
 }
 
@@ -92,7 +93,7 @@ function connect() {
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${scheme}://${location.host}/ws?matchId=${MATCH}&since=${lastSeq}`);
   socket = ws;
-  ws.onopen = () => { retry = 0; status(true); loadChat(); };
+  ws.onopen = () => { retry = 0; status(true); loadChat(); loadCard(); };
   ws.onmessage = (event) => {
     const m = JSON.parse(event.data);
     if (m.type === 'ball') addBall(m);
@@ -121,6 +122,39 @@ function renderSummary(s) {
   list.append(...s.highlights.map((h) => el('li', h)));
   box.replaceChildren(el('h2', `Innings ${s.innings} summary`), el('p', s.summary), list);
   box.hidden = false;
+}
+
+/* ---------- scorecard (saved by the service worker for offline use) ---------- */
+function table(headings, rows) {
+  const node = el('table');
+  const head = el('tr');
+  head.append(...headings.map((h) => { const th = el('th', h); th.scope = 'col'; return th; }));
+  node.append(head, ...rows.map((cells) => {
+    const tr = el('tr');
+    tr.append(...cells.map((c) => el('td', String(c))));
+    return tr;
+  }));
+  return node;
+}
+
+async function loadCard() {
+  try {
+    const { innings, score, result } = await api(`${base}/scorecard`);
+    if (!lastSeq && score) renderScore(score);
+    $('scorecard').replaceChildren(...innings.map((i) => {
+      const box = el('div', undefined, 'card');
+      box.append(el('h2', `${i.team} ${i.runs}/${i.wickets} (${i.overs} ov)`),
+        table(['Batter', 'R', 'B', '4s', '6s'], i.batting.map((b) => [`${b.name}${b.out ? '' : '*'}`, b.runs, b.balls, b.fours, b.sixes])),
+        table(['Bowler', 'O', 'R', 'W'], i.bowling.map((b) => [b.name, b.overs, b.runs, b.wickets])),
+        el('p', `Extras ${i.extras}`, 'muted'));
+      return box;
+    }));
+    if (result) $('scorecard').prepend(el('p', result, 'state'));
+    $('cardState').hidden = innings.length > 0;
+    $('cardState').textContent = 'The match has not started yet.';
+  } catch (err) {
+    $('cardState').textContent = err.message;
+  }
 }
 
 /* ---------- predictions ---------- */
@@ -298,6 +332,7 @@ tabs.forEach((tab, i) => {
 /* ---------- start ---------- */
 async function start() {
   setSession(session);
+  await loadCard();
   try {
     const { matches } = await api('/api/matches');
     const m = matches.find((x) => x.id === MATCH);
