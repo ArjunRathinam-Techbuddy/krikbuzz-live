@@ -1,6 +1,6 @@
 const env = process.env;
 const production = env.NODE_ENV === 'production';
-if (production && !env.JWT_SECRET) throw new Error('JWT_SECRET is required in production');
+if (production && (!env.JWT_SECRET || env.JWT_SECRET === 'change-me')) throw new Error('JWT_SECRET is required in production');
 
 module.exports = {
   port: Number(env.PORT || 3000),
