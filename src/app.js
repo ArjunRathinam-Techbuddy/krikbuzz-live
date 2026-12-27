@@ -9,7 +9,7 @@ const simulator = require('./simulator');
 const moderation = require('./moderation');
 const { slidingWindow } = require('./rateLimit');
 const { ballsSince, lastBall } = require('./balls');
-const { openOver, oversText } = require('./cricket');
+const { openOver, oversText, TEAMS } = require('./cricket');
 const { HttpError } = require('./errors');
 
 const app = express();
@@ -25,10 +25,15 @@ app.use((_req, res, next) => {
 });
 app.use(express.json({ limit: '10kb' }));
 
+// JSONB does not keep key order, so list players in team order.
+const inTeamOrder = (figures) => {
+  const order = TEAMS.flatMap((t) => t.players);
+  return Object.entries(figures).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+};
 const card = (i) => ({
   team: i.team, runs: i.runs, wickets: i.wickets, overs: oversText(i.legalBalls), extras: i.extras,
-  batting: Object.entries(i.batters).map(([name, b]) => ({ name, ...b })),
-  bowling: Object.entries(i.bowlers).map(([name, b]) => ({ name, overs: oversText(b.balls), runs: b.runs, wickets: b.wickets })),
+  batting: inTeamOrder(i.batters).map(([name, b]) => ({ name, ...b })),
+  bowling: inTeamOrder(i.bowlers).map(([name, b]) => ({ name, overs: oversText(b.balls), runs: b.runs, wickets: b.wickets })),
 });
 
 const chatLimit = slidingWindow(5, 10000);

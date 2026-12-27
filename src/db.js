@@ -61,6 +61,14 @@ CREATE TABLE IF NOT EXISTS summaries (
   data JSONB NOT NULL,
   PRIMARY KEY (match_id, game_no, innings)
 );
+-- Supabase exposes public tables through its own REST API. Row level security
+-- with no policies blocks that route; the app connects as the table owner.
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE matches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE balls ENABLE ROW LEVEL SECURITY;
+ALTER TABLE predictions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE chat ENABLE ROW LEVEL SECURITY;
+ALTER TABLE summaries ENABLE ROW LEVEL SECURITY;
 `;
 
 // Runs fn inside a transaction that holds a per-match lock. Ball creation and

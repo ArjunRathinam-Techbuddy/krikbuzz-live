@@ -85,7 +85,7 @@ function addBall(b) {
   $('feedState').hidden = true;
   renderScore(b.score);
   if (b.wicket || b.runsBat >= 4) $('announce').textContent = `${b.wicket ? 'Wicket' : b.runsBat === 6 ? 'Six' : 'Four'}. ${b.score.runs} for ${b.score.wickets}.`;
-  if (b.wicket || b.overComplete || b.inningsComplete) loadCard();
+  if (!$('card').hidden || b.overComplete || b.inningsComplete) loadCard();
   if (b.overComplete || b.inningsComplete) refreshOpen();
 }
 
@@ -112,7 +112,7 @@ function connect() {
 }
 
 function status(ok) {
-  $('conn').textContent = ok ? 'Live' : 'Reconnecting…';
+  $('conn').textContent = ok ? 'Live' : navigator.onLine ? 'Reconnecting…' : 'Offline';
   $('conn').classList.toggle('ok', ok);
 }
 
@@ -319,7 +319,7 @@ function select(tab) {
   }
 }
 tabs.forEach((tab, i) => {
-  tab.addEventListener('click', () => select(tab));
+  tab.addEventListener('click', () => { select(tab); if (tab.id === 'tab-card') loadCard(); });
   tab.addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
@@ -348,6 +348,7 @@ async function start() {
     if (summaries[0]) renderSummary(summaries[0]);
   } catch (err) {
     $('feedState').textContent = `${err.message}. Retrying…`;
+    status(false);
     setTimeout(start, 3000);
     return;
   }
