@@ -1,5 +1,5 @@
 // Offline support: network first, falling back to the last saved copy.
-const CACHE = 'kb-v2';
+const CACHE = 'kb-v3';
 const SHELL = ['/', '/app.js', '/styles.css', '/icon.svg', '/manifest.webmanifest', '/api/matches/demo/scorecard'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));

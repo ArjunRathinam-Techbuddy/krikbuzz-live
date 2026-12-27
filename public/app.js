@@ -265,10 +265,19 @@ if (Recognition) {
   $('mic').addEventListener('click', () => {
     const rec = new Recognition();
     rec.lang = 'en-IN';
-    rec.onresult = (e) => { $('question').value = e.results[0][0].transcript; askMatch(true); };
+    rec.interimResults = false;
+    let heard = '';
+    // Some browsers report a phrase several times as it grows, so keep only the
+    // latest text and ask once, after listening has ended.
+    rec.onresult = (e) => { heard = e.results[e.results.length - 1][0].transcript; $('question').value = heard; };
     rec.onerror = () => { $('question').placeholder = 'Could not hear you, please type'; };
-    rec.onend = () => { $('mic').textContent = '🎤'; };
+    rec.onend = () => {
+      $('mic').textContent = '🎤';
+      $('mic').disabled = false;
+      if (heard) askMatch(true);
+    };
     $('mic').textContent = '…';
+    $('mic').disabled = true;
     rec.start();
   });
 }
