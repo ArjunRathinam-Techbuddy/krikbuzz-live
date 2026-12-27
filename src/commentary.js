@@ -29,7 +29,7 @@ function isGrounded(line, d) {
   const text = line.toLowerCase();
   if (/\b(six|sixer|maximum)\b/.test(text) && d.runsBat !== 6) return false;
   if (/\b(four|boundary)\b/.test(text) && d.runsBat !== 4) return false;
-  if (!d.wicket && /\b(out|wicket|bowled him|caught|lbw|departs|dismissed)\b/.test(text)) return false;
+  if (!d.wicket && /\b(out|wicket|bowled|caught|lbw|departs|dismissed)\b/.test(text)) return false;
   if (/\b(century|fifty|hundred|hat-?trick|record|win|wins|won)\b/.test(text)) return false;
   const allowed = [d.batter, d.bowler, d.nonStriker];
   return !ALL_PLAYERS.some((p) => !allowed.includes(p) && line.includes(p.split(' ')[1]));
